@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>AgentLauncher</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.hawk.agent-launcher</string>
+    <key>CFBundleName</key>
+    <string>Agent Launcher</string>
+    <key>CFBundleDisplayName</key>
+    <string>Agent Launcher</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>2.1</string>
+    <key>CFBundleVersion</key>
+    <string>3</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>26.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>用于在 Ghostty 中打开新窗口并启动 CLI。</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Mascot 动画来自 CodeIsland，MIT License © 2026 wxtsky</string>
+</dict>
+</plist>
