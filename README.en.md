@@ -73,7 +73,7 @@ If you juggle several AI coding CLIs (Claude Code, Codex, OpenCode, Pi, Antigrav
 
 ### Option 1: Download a release (Apple Silicon)
 
-1. Download `Agent-Launcher-<version>-arm64.zip` from [Releases](../../releases/latest), unzip, and move `Agent Launcher.app` to `/Applications`.
+1. Download `Agent-Launcher-<version>-arm64.dmg` from [Releases](../../releases/latest), open it, and drag `Agent Launcher.app` onto the Applications shortcut. (A `.zip` with the same app is also provided.)
 2. The app is ad-hoc signed and not notarized, so Gatekeeper blocks the first launch. Remove the quarantine flag:
 
    ```bash
@@ -175,6 +175,7 @@ APP="$HOME/Applications/Agent Launcher.app/Contents/MacOS/AgentLauncher"
 "$APP" --snapshot panel.png                  # offscreen render of the panel (2x PNG)
 "$APP" --snapshot tray.png --compact         # menu bar popover
 "$APP" --snapshot cli.png --settings cli     # settings: general | cli | about
+tools/package.sh                             # build release .dmg and .zip into build/
 docs/src/render.sh                           # regenerate README images (needs Google Chrome)
 swift tools/make-icon.swift R1 icon.png      # draw the app icon
 ```

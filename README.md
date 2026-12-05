@@ -87,7 +87,7 @@
 
 ### 方式一：下载 Release（Apple Silicon）
 
-1. 到 [Releases](../../releases/latest) 下载 `Agent-Launcher-<版本>-arm64.zip`，解压后把 `Agent Launcher.app` 拖进「应用程序」。
+1. 到 [Releases](../../releases/latest) 下载 `Agent-Launcher-<版本>-arm64.dmg`，打开后把 `Agent Launcher.app` 拖到旁边的「Applications」文件夹。（也提供同内容的 `.zip`，解压后拖进「应用程序」即可。）
 2. App 是 ad-hoc 签名、没有经过 Apple 公证，第一次打开会被 Gatekeeper 拦下。在终端里去掉隔离属性即可：
 
    ```bash
@@ -268,7 +268,8 @@ agent-launcher/
 │   └── Snapshot.swift          # 离屏渲染界面截图
 ├── tools/
 │   ├── make-icon.swift         # 用代码画 App 图标
-│   └── set-icon.sh             # 生成 icns 并重新构建
+│   ├── set-icon.sh             # 生成 icns 并重新构建
+│   └── package.sh              # 打 .dmg / .zip 发布包
 └── docs/
     ├── images/                 # README 配图
     └── src/                    # 配图源文件和渲染脚本
@@ -286,6 +287,7 @@ APP="$HOME/Applications/Agent Launcher.app/Contents/MacOS/AgentLauncher"
 "$APP" --snapshot tray.png --compact         # 托盘弹窗
 "$APP" --snapshot cli.png --settings cli     # 设置页：general | cli | about
 
+tools/package.sh                             # 打发布包：build/ 下的 .dmg 和 .zip
 docs/src/render.sh                           # 重新生成 README 全部配图（需要 Google Chrome）
 
 swift tools/make-icon.swift R1 icon.png      # 画 App 图标
