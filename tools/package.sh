@@ -3,7 +3,8 @@
 #   先跑 ./build.sh，再跑 tools/package.sh
 set -e
 cd "${0:A:h}/.."
-APP="build/Agent Launcher.app"
+# 放在 .noindex 文件夹里，Spotlight / 启动台就不会把这份构建副本当成第二个 App
+APP="build/app.noindex/Agent Launcher.app"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
 NAME="Agent-Launcher-$VERSION-arm64"
 codesign --verify --deep --strict "$APP"

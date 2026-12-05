@@ -5,7 +5,8 @@ cd "${0:A:h}"
 
 swift build -c release
 
-APP="build/Agent Launcher.app"
+# 放在 .noindex 文件夹里，Spotlight / 启动台就不会把这份构建副本当成第二个 App
+APP="build/app.noindex/Agent Launcher.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/AgentLauncher "$APP/Contents/MacOS/AgentLauncher"
