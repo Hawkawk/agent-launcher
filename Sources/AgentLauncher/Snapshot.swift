@@ -6,9 +6,13 @@ import SwiftUI
 ///   AgentLauncher --snapshot <out.png> --settings general|cli|about
 enum Snapshot {
     @MainActor
-    static func runIfRequested() -> Bool {
+    static func runIfRequested() -> Int32? {
         let args = CommandLine.arguments
-        guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return false }
+        guard let i = args.firstIndex(of: "--snapshot") else { return nil }
+        guard i + 1 < args.count else {
+            fputs("--snapshot 需要指定输出路径。\n", stderr)
+            return 1
+        }
         _ = NSApplication.shared
         let compact = args.contains("--compact")
         let store = AgentStore()
@@ -20,21 +24,19 @@ enum Snapshot {
             case "about": view = AnyView(AboutSettingsView())
             default: view = AnyView(GeneralSettingsView(model: model, prefs: .shared))
             }
-            render(view.background(Color(red: 0.12, green: 0.12, blue: 0.14))
+            return render(view.background(Color(red: 0.12, green: 0.12, blue: 0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)), to: args[i + 1])
-            return true
         }
         let model = LauncherModel(store: store)
         let actions = LauncherActions(launch: { _, _ in }, openMain: {}, openSettings: {}, quit: {})
         let content = LauncherView(model: model, compact: compact, actions: actions)
             .background(Color(red: 0.13, green: 0.13, blue: 0.16))
             .clipShape(RoundedRectangle(cornerRadius: compact ? 16 : 28, style: .continuous))
-        render(content, to: args[i + 1])
-        return true
+        return render(content, to: args[i + 1])
     }
 
     @MainActor
-    private static func render<V: View>(_ content: V, to path: String) {
+    private static func render<V: View>(_ content: V, to path: String) -> Int32 {
         let host = NSHostingView(rootView: content)
         host.appearance = NSAppearance(named: .darkAqua)
         host.frame.size = host.fittingSize
@@ -49,9 +51,22 @@ enum Snapshot {
             bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width) * scale, pixelsHigh: Int(host.bounds.height) * scale,
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ) else { return }
+        ) else {
+            fputs("无法为快照创建位图：\(path)\n", stderr)
+            return 1
+        }
         rep.size = host.bounds.size
         host.cacheDisplay(in: host.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        guard let png = rep.representation(using: .png, properties: [:]) else {
+            fputs("无法编码快照 PNG：\(path)\n", stderr)
+            return 1
+        }
+        do {
+            try png.write(to: URL(fileURLWithPath: path))
+            return 0
+        } catch {
+            fputs("无法写入快照：\(path)：\(error.localizedDescription)\n", stderr)
+            return 1
+        }
     }
 }

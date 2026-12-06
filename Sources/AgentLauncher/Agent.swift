@@ -52,7 +52,7 @@ extension Color {
 @Observable
 final class AgentStore {
     /// 改动会自动写回 agents.json（设置窗口直接绑定这里）
-    var agents: [Agent] = [] {
+    var agents: [Agent] = AgentStore.defaults {
         didSet { if !loading { save() } }
     }
     private(set) var loadError: String?
@@ -72,13 +72,17 @@ final class AgentStore {
 
     init() {
         ensureConfig()
-        reload(force: true)
+        if loadError == nil { reload(force: true) }
     }
 
     /// 配置文件不存在时写入默认列表
     func ensureConfig() {
         guard !FileManager.default.fileExists(atPath: Self.configURL.path) else { return }
-        write(Self.defaults)
+        do {
+            try write(Self.defaults)
+        } catch {
+            loadError = "创建 agents.json 失败：\(error.localizedDescription)"
+        }
     }
 
     func restoreDefaults() {
@@ -94,7 +98,18 @@ final class AgentStore {
         defer { loading = false }
         do {
             let data = try Data(contentsOf: Self.configURL)
-            agents = try JSONDecoder().decode([Agent].self, from: data)
+            let list = try JSONDecoder().decode([Agent].self, from: data)
+            var reusedIDs = Set<UUID>()
+            agents = list.map { agent in
+                var agent = agent
+                if let previous = agents.first(where: {
+                    $0.name == agent.name && $0.command == agent.command && !reusedIDs.contains($0.uid)
+                }) {
+                    agent.uid = previous.uid
+                    reusedIDs.insert(previous.uid)
+                }
+                return agent
+            }
             loadError = nil
         } catch {
             loadError = "agents.json 格式有误，暂用上次的列表"
@@ -103,25 +118,29 @@ final class AgentStore {
     }
 
     private func save() {
-        write(agents)
-        lastModified = Self.modificationDate()
-        loadError = nil
+        do {
+            try write(agents)
+            lastModified = Self.modificationDate()
+            loadError = nil
+        } catch {
+            loadError = "保存 agents.json 失败：\(error.localizedDescription)"
+        }
     }
 
     /// 手写 JSON：一行一个，字段顺序固定，方便手动编辑
-    private func write(_ list: [Agent]) {
+    private func write(_ list: [Agent]) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
-        func q(_ s: String) -> String { String(decoding: (try? encoder.encode(s)) ?? Data("\"\"".utf8), as: UTF8.self) }
-        let lines = list.map { a in
-            var fields = ["\"name\": \(q(a.name))", "\"command\": \(q(a.command))", "\"directory\": \(q(a.directory))"]
-            if let m = a.mascot, !m.isEmpty { fields.append("\"mascot\": \(q(m))") }
-            if let t = a.tint, !t.isEmpty { fields.append("\"tint\": \(q(t))") }
+        func q(_ s: String) throws -> String { String(decoding: try encoder.encode(s), as: UTF8.self) }
+        let lines = try list.map { a in
+            var fields = ["\"name\": \(try q(a.name))", "\"command\": \(try q(a.command))", "\"directory\": \(try q(a.directory))"]
+            if let m = a.mascot, !m.isEmpty { fields.append("\"mascot\": \(try q(m))") }
+            if let t = a.tint, !t.isEmpty { fields.append("\"tint\": \(try q(t))") }
             return "  {" + fields.joined(separator: ", ") + "}"
         }
         let json = "[\n" + lines.joined(separator: ",\n") + "\n]\n"
-        try? FileManager.default.createDirectory(at: Self.configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? json.write(to: Self.configURL, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: Self.configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try json.write(to: Self.configURL, atomically: true, encoding: .utf8)
     }
 
     private static func modificationDate() -> Date? {

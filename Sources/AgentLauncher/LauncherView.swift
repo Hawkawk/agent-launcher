@@ -124,7 +124,7 @@ struct LauncherView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, compact ? 20 : 32)
         } else {
-            VStack(spacing: compact ? 1 : 2) {
+            let rows = VStack(spacing: compact ? 1 : 2) {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, agent in
                     AgentRow(
                         agent: agent,
@@ -142,6 +142,17 @@ struct LauncherView: View {
             }
             .padding(compact ? 6 : 8)
             .animation(.easeOut(duration: 0.12), value: model.selection)
+            if results.count > 7 {
+                ScrollViewReader { proxy in
+                    ScrollView { rows }
+                        .frame(maxHeight: compact ? 330 : 490)
+                        .onChange(of: model.selection) {
+                            if let selected = model.selected { proxy.scrollTo(selected.id) }
+                        }
+                }
+            } else {
+                rows
+            }
         }
     }
 

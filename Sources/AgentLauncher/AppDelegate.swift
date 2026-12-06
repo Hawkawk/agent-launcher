@@ -29,7 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         setupStatusItem()
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            MainActor.assumeIsolated { self?.handleKey(event) ?? event }
+            guard let self else { return event }
+            nonisolated(unsafe) let ev = event
+            nonisolated(unsafe) var result: NSEvent? = nil
+            MainActor.assumeIsolated { result = self.handleKey(ev) }
+            return result
         }
 
         HotKeyCenter.shared.action = { [weak self] in self?.toggleMainPanel() }
@@ -102,8 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func launch(_ agent: Agent, _ mode: LaunchMode) {
         panel.orderOut(nil)
         popover.performClose(nil)
-        DispatchQueue.main.async {
-            if let message = GhosttyLauncher.launch(agent, mode: mode) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let message = GhosttyLauncher.launch(agent, mode: mode) else { return }
+            DispatchQueue.main.async {
                 NSApp.activate()
                 let alert = NSAlert()
                 alert.messageText = "无法启动 \(agent.name)"
@@ -144,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             break
         }
         if cmd, let ch = event.charactersIgnoringModifiers, let n = Int(ch),
-           (1...min(9, store.agents.count)).contains(n) {
+           n >= 1, n <= min(9, store.agents.count) {
             launch(store.agents[n - 1], prefs.defaultMode)
             return nil
         }

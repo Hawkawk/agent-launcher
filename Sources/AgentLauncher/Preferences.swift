@@ -110,25 +110,26 @@ final class HotKeyCenter {
             self.ref = nil
         }
         guard let hotKey else { return true }
-        installHandler()
+        guard installHandler() else { return false }
         var newRef: EventHotKeyRef?
         let status = RegisterEventHotKey(
             hotKey.keyCode, hotKey.carbonModifiers,
             EventHotKeyID(signature: OSType(0x4147_4C4E), id: 1),  // 'AGLN'
-            GetApplicationEventTarget(), 0, &newRef
+            GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &newRef
         )
         ref = newRef
         return status == noErr
     }
 
-    private func installHandler() {
-        guard !handlerInstalled else { return }
-        handlerInstalled = true
+    private func installHandler() -> Bool {
+        if handlerInstalled { return true }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+        let status = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
             MainActor.assumeIsolated { HotKeyCenter.shared.action?() }
             return noErr
         }, 1, &spec, nil, nil)
+        handlerInstalled = status == noErr
+        return handlerInstalled
     }
 }
 

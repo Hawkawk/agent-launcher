@@ -14,6 +14,7 @@ final class SettingsModel {
     var recording = false
     var hotKeyError: String?
     @ObservationIgnored private var recordMonitor: Any?
+    @ObservationIgnored weak var recordingWindow: NSWindow?
 
     var loginStatus: SMAppService.Status = .notRegistered
     var loginError: String?
@@ -108,7 +109,11 @@ final class SettingsModel {
         recording = true
         HotKeyCenter.shared.register(nil)  // 录制期间先停用，避免按到旧快捷键直接触发
         recordMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            MainActor.assumeIsolated { self?.capture(event) ?? event }
+            guard let self else { return event }
+            nonisolated(unsafe) let ev = event
+            nonisolated(unsafe) var result: NSEvent? = nil
+            MainActor.assumeIsolated { result = self.capture(ev) }
+            return result
         }
     }
 
@@ -125,6 +130,7 @@ final class SettingsModel {
     }
 
     private func capture(_ event: NSEvent) -> NSEvent? {
+        if let recordingWindow, event.window !== recordingWindow { return event }
         let plain = event.modifierFlags.intersection([.control, .option, .shift, .command]).isEmpty
         if plain && event.keyCode == 53 { stopRecording(); return nil }                   // Esc 取消
         if plain && (event.keyCode == 51 || event.keyCode == 117) {                      // ⌫ 清除

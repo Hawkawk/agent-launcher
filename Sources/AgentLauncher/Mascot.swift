@@ -42,6 +42,7 @@ final class MascotAnimation {
 
 enum Mascots {
     private static var cache: [String: MascotAnimation] = [:]
+    private static var firstFrameCache: [String: CGImage] = [:]
 
     /// App 里打包的全部 mascot 名
     static let available: [String] = (Bundle.main.urls(forResourcesWithExtension: "gif", subdirectory: nil) ?? [])
@@ -59,8 +60,20 @@ enum Mascots {
 
     /// 菜单项用的静态小图
     static func menuImage(_ name: String?, points: CGFloat = 18) -> NSImage? {
-        guard let first = animation(name)?.frames.first else {
+        guard let name, !name.isEmpty else {
             return NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+        }
+        let first: CGImage
+        if let cached = cache[name]?.frames.first ?? firstFrameCache[name] {
+            first = cached
+        } else {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "gif"),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+                return NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+            }
+            firstFrameCache[name] = image
+            first = image
         }
         let px = Int(points * 2)
         guard let ctx = CGContext(

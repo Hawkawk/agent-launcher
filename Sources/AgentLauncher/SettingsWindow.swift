@@ -27,6 +27,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.setContentSize(GeneralSettingsView.size)
         super.init(window: window)
         window.delegate = self
+        model.recordingWindow = window
+        tabs.onSelectionChange = { [weak self] in
+            if let self, self.model.recording { self.model.stopRecording() }
+        }
         window.center()
         window.setFrameAutosaveName("AgentLauncherSettings")
     }
@@ -35,11 +39,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     func show(_ tab: SettingsTab?) {
-        model.store.reload()
+        reloadAgents()
         model.refreshLogin()
-        if model.selectedID == nil || !model.store.agents.contains(where: { $0.id == model.selectedID }) {
-            model.selectedID = model.store.agents.first?.id
-        }
         if let tab { tabs.selectedTabViewItemIndex = tab.rawValue }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
@@ -48,9 +49,26 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         if model.recording { model.stopRecording() }
     }
+
+    func windowDidResignKey(_ notification: Notification) {
+        if model.recording { model.stopRecording() }
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        reloadAgents()
+    }
+
+    private func reloadAgents() {
+        model.store.reload()
+        if !model.store.agents.contains(where: { $0.id == model.selectedID }) {
+            model.selectedID = model.store.agents.first?.id
+        }
+    }
 }
 
 final class SettingsTabController: NSTabViewController {
+    var onSelectionChange: (() -> Void)?
+
     func addTab<Content: View>(_ view: Content, size: CGSize, title: String, symbol: String) {
         let host = NSHostingController(rootView: view)
         host.sizingOptions = []
@@ -65,6 +83,7 @@ final class SettingsTabController: NSTabViewController {
 
     override func tabView(_ tabView: NSTabView, didSelect item: NSTabViewItem?) {
         super.tabView(tabView, didSelect: item)
+        onSelectionChange?()
         guard let size = item?.viewController?.preferredContentSize, let window = view.window else { return }
         // 保持左上角不动，按新页面的大小伸缩
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
