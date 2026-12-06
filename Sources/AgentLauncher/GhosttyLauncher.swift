@@ -3,11 +3,6 @@ import AppKit
 /// 通过 Ghostty 的 AppleScript 接口开新窗口/新标签页并运行命令
 enum GhosttyLauncher {
     static let bundleID = "com.mitchellh.ghostty"
-    static let sessionMarkers = [
-        "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENTRYPOINT",
-        "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_PARENT_SESSION_ID",
-        "CLAUDE_PID", "CLAUDE_EFFORT", "AI_AGENT",
-    ]
     private static let scriptLock = NSLock()
 
     /// 成功返回 nil，失败返回给用户看的错误信息
@@ -31,10 +26,9 @@ enum GhosttyLauncher {
             }
         }
 
-        let input = "unset \(sessionMarkers.joined(separator: " ")) 2>/dev/null; \(command)"
         var error: NSDictionary?
         scriptLock.withLock {
-            _ = NSAppleScript(source: script(dir: dir, command: input, tab: mode == .tab))?
+            _ = NSAppleScript(source: script(dir: dir, command: command, tab: mode == .tab))?
                 .executeAndReturnError(&error)
         }
         guard let error else { return nil }
